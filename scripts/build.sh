@@ -43,6 +43,13 @@ grep -v '^#' "$ROOT/bottles.tsv" | while IFS=$'\t' read -r name url tag vars sub
     else
         git -c advice.detachedHead=false clone -q --depth 1 --branch "$tag" "$url" "$WORK/$name"
     fi
+    # Fixes upstream has merged but not released (README.md, "Patches"). A patch
+    # that no longer applies stops the build.
+    for p in "$ROOT/patches/$name"/*.patch; do
+        [[ -f "$p" ]] || continue
+        echo "   patch $(basename "$p")"
+        git -C "$WORK/$name" apply --index "$p"
+    done
     # Upstream declares no server configuration; ours travels in the bottle,
     # so `pgx install --configure` preloads and configures the extension.
     # The project can be a directory of the upstream tree (PL/Python lives in
